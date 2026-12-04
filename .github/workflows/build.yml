@@ -1,5 +1,5 @@
 
-name: Build Khoolyoo AI Android APK
+name: Build Khoolyoo AI APK
 
 on:
   workflow_dispatch:
@@ -9,7 +9,8 @@ on:
 
 jobs:
   build:
-    runs-on:  ubuntu-24.04
+    name: Build Android APK
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -18,45 +19,36 @@ jobs:
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: "17"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip wget curl \
+            autoconf automake libtool libltdl-dev \
+            pkg-config build-essential cmake \
+            zlib1g-dev libffi-dev libssl-dev \
+            libncurses-dev libsqlite3-dev
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            git zip unzip autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev libncursesw5-dev \
-            libtinfo6 cmake libffi-dev libssl-dev \
-            build-essential
-
       - name: Install Buildozer
         run: |
-          python -m pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          python -m pip install --upgrade pip setuptools wheel
+          pip install buildozer cython==0.29.33
 
       - name: Build APK
         run: |
-          set -o pipefail
-          buildozer -v android debug 2>&1 | tee build.log
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-build-log
-          path: build.log
-          if-no-files-found: ignore
+          buildozer android debug
 
       - name: Upload APK
-        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: khoolyoo-ai-debug-apk
+          name: Khoolyoo-AI-APK
           path: bin/*.apk
           if-no-files-found: error
